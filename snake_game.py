@@ -24,3 +24,16 @@ class Game:
         last = self.turns[-1] if self.turns else self.direction
         if len(self.turns) < 2 and new != last and new != (-last[0], -last[1]):
             self.turns.append(new)
+
+    def step(self):
+        if self.over:
+            return
+        if self.turns:
+            self.direction = self.turns.pop(0)
+        x, y = self.snake[0]
+        head = (x + self.direction[0], y + self.direction[1])
+        eating = head == self.food
+        body = self.snake if eating else self.snake[:-1]
+        if not (0 <= head[0] < COLS and 0 <= head[1] < ROWS) or head in body:
+            self.over = True
+            return
