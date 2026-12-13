@@ -1,0 +1,26 @@
+import random
+import tkinter as tk
+ 
+COLS, ROWS, CELL = 24, 20, 24
+DIRS = {"Up": (0, -1), "Down": (0, 1), "Left": (-1, 0), "Right": (1, 0),
+        "w": (0, -1), "s": (0, 1), "a": (-1, 0), "d": (1, 0)}
+ 
+ 
+class Game:
+    def __init__(self):
+        x, y = COLS // 2, ROWS // 2
+        self.snake = [(x, y), (x - 1, y), (x - 2, y)]  # head first
+        self.direction = (1, 0)
+        self.turns = []
+        self.score = 0
+        self.over = False
+        self.place_food()
+
+    def place_food(self):
+        free = [(x, y) for x in range(COLS) for y in range(ROWS) if (x, y) not in self.snake]
+        self.food = random.choice(free) if free else None
+ 
+    def turn(self, new):
+        last = self.turns[-1] if self.turns else self.direction
+        if len(self.turns) < 2 and new != last and new != (-last[0], -last[1]):
+            self.turns.append(new)
