@@ -37,3 +37,15 @@ class Game:
         if not (0 <= head[0] < COLS and 0 <= head[1] < ROWS) or head in body:
             self.over = True
             return
+ 
+class App:
+    def __init__(self, root):
+        self.root = root
+        self.best = 0
+        self.job = None
+        self.label = tk.Label(root, font=("Arial", 14))
+        self.label.pack(pady=4)
+        self.canvas = tk.Canvas(root, width=COLS * CELL, height=ROWS * CELL, bg="#496F96", highlightthickness=0)
+        self.canvas.pack()
+        root.bind(self.key)
+        self.restart()
