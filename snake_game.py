@@ -1,6 +1,8 @@
 import argparse
 import random
 import tkinter as tk
+from datetime import date
+from pathlib import Path
 
 import pathfinding
 import scores
@@ -13,9 +15,10 @@ DIRS = {"Up": (0, -1), "Down": (0, 1), "Left": (-1, 0), "Right": (1, 0),
  
  
 class Game:
-    def __init__(self):
+    def __init__(self, seed=None):
+        self.random = random.Random(seed)
         x, y = COLS // 2, ROWS // 2
-        self.snake = [(x, y), (x - 1, y), (x - 2, y)]  # head first
+        self.snake = [(x, y), (x - 1, y), (x - 2, y)] #head first
         self.direction = (1, 0)
         self.turns = []
         self.score = 0
@@ -24,8 +27,8 @@ class Game:
 
     def place_food(self):
         free = [(x, y) for x in range(COLS) for y in range(ROWS) if (x, y) not in self.snake]
-        self.food = random.choice(free) if free else None
- 
+        self.food = self.random.choice(free) if free else None
+
     def turn(self, new):
         last = self.turns[-1] if self.turns else self.direction
         if len(self.turns) < 2 and new != last and new != (-last[0], -last[1]):
@@ -43,6 +46,13 @@ class Game:
         if not (0 <= head[0] < COLS and 0 <= head[1] < ROWS) or head in body:
             self.over = True
             return
+        self.snake = [head] + body
+        if eating:
+            self.score += 1
+            self.place_food()
+            if self.food is None: 
+                self.over = True
+
  
 class App:
     def __init__(self, root):
