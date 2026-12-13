@@ -49,3 +49,20 @@ class App:
         self.canvas.pack()
         root.bind(self.key)
         self.restart()
+
+    def restart(self):
+        if self.job:
+            self.root.after_cancel(self.job)
+        self.game = Game()
+        self.paused = False
+        self.tick()
+ 
+    def key(self, event):
+        name = event.keysym if len(event.keysym) > 1 else event.keysym.lower()
+        if name == "r":
+            self.restart()
+        elif name == "p" and not self.game.over:
+            self.paused = not self.paused
+            self.draw()
+        elif name in DIRS and not self.paused:
+            self.game.turn(DIRS[name])
