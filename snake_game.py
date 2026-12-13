@@ -1,8 +1,13 @@
+import argparse
 import random
 import tkinter as tk
+
+import pathfinding
+import scores
  
 COLS, ROWS, CELL = 24, 20, 24
 COPYRIGHT = "\u00a9 2026 Juan David Barrios Rozo"
+SCORE_FILE = Path(__file__).with_name("scores.json")
 DIRS = {"Up": (0, -1), "Down": (0, 1), "Left": (-1, 0), "Right": (1, 0),
         "w": (0, -1), "s": (0, 1), "a": (-1, 0), "d": (1, 0)}
  
@@ -43,6 +48,7 @@ class App:
     def __init__(self, root):
         self.root = root
         self.best = 0
+        self.table = scores.load_scores(score_file)
         self.job = None
         self.label = tk.Label(root, font=("Arial", 14))
         self.label.pack(pady=4)
