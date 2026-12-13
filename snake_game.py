@@ -1,4 +1,5 @@
 import argparse
+from html import parser
 import random
 import tkinter as tk
 from datetime import date
@@ -55,51 +56,90 @@ class Game:
 
  
 class App:
-    def __init__(self, root):
+    def __init__(self, root, seed=None, score_file=SCORE_FILE):
         self.root = root
-        self.best = 0
+        self.seed = seed
+        self.score_file = score_file
         self.table = scores.load_scores(score_file)
         self.job = None
         self.label = tk.Label(root, font=("Arial", 14))
         self.label.pack(pady=4)
         self.canvas = tk.Canvas(root, width=COLS * CELL, height=ROWS * CELL, bg="#496F96", highlightthickness=0)
         self.canvas.pack()
+        bottom = tk.Frame(root, bg="#263238")
+        bottom.pack(fill="x")
+        tk.Label(bottom, text="P start/pause   N one move   T autopilot   R restart", bg="#263238", fg="white").pack(pady=(6, 0))
+        tk.Label(bottom, text=COPYRIGHT, font=("Arial", 9), bg="#263238", fg="#b0bec5").pack(pady=(0, 6))
         root.bind("<Key>", self.key)
         self.restart()
 
     def restart(self):
         if self.job:
             self.root.after_cancel(self.job)
-        self.game = Game()
-        self.paused = False
+        self.game = Game(self.seed)
+        self.paused = True
+        self.auto = False
+        self.used_auto = False
+        self.recorded = False
+        self.rank = None
+        self.draw()
         self.tick()
  
     def key(self, event):
         name = event.keysym if len(event.keysym) > 1 else event.keysym.lower()
         if name == "r":
             self.restart()
-        elif name == "p" and not self.game.over:
+            return
+        if self.game.over:
+            return
+        if name == "p":
             self.paused = not self.paused
-            self.draw()
-        elif name in DIRS and not self.paused:
+        elif name == "t":
+            self.auto = not self.auto
+            self.game.turns = []
+        elif name == "n" and self.paused:
+            self.advance()
+        elif name in DIRS and not self.auto:
             self.game.turn(DIRS[name])
+        self.draw()
+
+    def advance(self):
+        if self.auto:
+            self.used_auto = True
+            move = pathfinding.next_move(self.game.snake, self.game.food, COLS, ROWS)
+            if move:
+                self.game.turns = [move]
+        self.game.step()
+        if self.game.over and not self.recorded:
+            self.record()
+    
+    def record(self):
+        self.recorded = True
+        if self.used_auto:
+            return
+        self.table, self.rank = scores.add_score(
+            self.table, self.game.score, date.today().isoformat())
+        if self.rank:
+            try:
+                scores.save_scores(self.score_file, self.table)
+            except OSError as error:
+                print("Could not save scores:", error)
 
     def tick(self):
-        if not self.paused:
-            self.game.step()
-            self.best = max(self.best, self.game.score)
+        if not self.paused and not self.game.over:
+            self.advance()
             self.draw()
         delay = max(60, 140 - 4 * self.game.score)
         self.job = self.root.after(delay, self.tick)
+    
  
     def square(self, pos, color):
         x, y = pos[0] * CELL, pos[1] * CELL
-        self.canvas.create_rectangle(x + 1, y + 1, x + CELL - 1, y + CELL - 1,
-                                     fill=color, width=0)
+        self.canvas.create_rectangle(x + 1, y + 1, x + CELL - 1, y + CELL - 1, fill=color, width=0)
  
     def draw(self):
         g = self.game
-        self.label.config(text=f"Score: {g.score}    Best: {self.best}")
+        self.label.config(text=f"Score: {g.score}  Best: {self.best}")
         self.canvas.delete("all")
         if g.food:
             self.square(g.food, "red")
@@ -112,18 +152,17 @@ class App:
         elif self.paused:
             message = "Paused"
         if message:
-            self.canvas.create_text(COLS * CELL / 2, ROWS * CELL / 2, text=message,
-                                    fill="white", font=("Arial", 24, "bold"), justify="center")
+            self.canvas.create_text(COLS * CELL / 2, ROWS * CELL / 2, text=message, fill="white", font=("Arial", 24, "bold"), justify="center")
 
     def main():
-    parser = argparse.ArgumentParser(description="Snake with autopilot")
-    parser.add_argument("--seed", type=int, help="repeat the same food positions")
-    args = parser.parse_args()
-    root = tk.Tk()
-    root.title("Snake")
-    root.resizable(False, False)
-    App(root, args.seed)
-    root.mainloop()
+        parser = argparse.ArgumentParser(description="Snake with autopilot")
+        parser.add_argument("--seed", type=int, help="repeat the same food positions")
+        args = parser.parse_args()
+        root = tk.Tk()
+        root.title("Snake")
+        root.resizable(False, False)
+        App(root, args.seed)
+        root.mainloop()
 
 if __name__ == "__main__":
     main()
