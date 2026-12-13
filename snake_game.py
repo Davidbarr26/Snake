@@ -2,6 +2,7 @@ import random
 import tkinter as tk
  
 COLS, ROWS, CELL = 24, 20, 24
+COPYRIGHT = "\u00a9 2026 Juan David Barrios Rozo"
 DIRS = {"Up": (0, -1), "Down": (0, 1), "Left": (-1, 0), "Right": (1, 0),
         "w": (0, -1), "s": (0, 1), "a": (-1, 0), "d": (1, 0)}
  
@@ -47,7 +48,7 @@ class App:
         self.label.pack(pady=4)
         self.canvas = tk.Canvas(root, width=COLS * CELL, height=ROWS * CELL, bg="#496F96", highlightthickness=0)
         self.canvas.pack()
-        root.bind(self.key)
+        root.bind("<Key>", self.key)
         self.restart()
 
     def restart(self):
@@ -66,3 +67,47 @@ class App:
             self.draw()
         elif name in DIRS and not self.paused:
             self.game.turn(DIRS[name])
+
+    def tick(self):
+        if not self.paused:
+            self.game.step()
+            self.best = max(self.best, self.game.score)
+            self.draw()
+        delay = max(60, 140 - 4 * self.game.score)
+        self.job = self.root.after(delay, self.tick)
+ 
+    def square(self, pos, color):
+        x, y = pos[0] * CELL, pos[1] * CELL
+        self.canvas.create_rectangle(x + 1, y + 1, x + CELL - 1, y + CELL - 1,
+                                     fill=color, width=0)
+ 
+    def draw(self):
+        g = self.game
+        self.label.config(text=f"Score: {g.score}    Best: {self.best}")
+        self.canvas.delete("all")
+        if g.food:
+            self.square(g.food, "red")
+        for i, part in enumerate(g.snake):
+            self.square(part, "green" if i == 0 else "darkgreen")
+        message = None
+        if g.over:
+            message = "You win!" if g.food is None else "Game over"
+            message += "\nPress R to play again"
+        elif self.paused:
+            message = "Paused"
+        if message:
+            self.canvas.create_text(COLS * CELL / 2, ROWS * CELL / 2, text=message,
+                                    fill="white", font=("Arial", 24, "bold"), justify="center")
+
+    def main():
+    parser = argparse.ArgumentParser(description="Snake with autopilot")
+    parser.add_argument("--seed", type=int, help="repeat the same food positions")
+    args = parser.parse_args()
+    root = tk.Tk()
+    root.title("Snake")
+    root.resizable(False, False)
+    App(root, args.seed)
+    root.mainloop()
+
+if __name__ == "__main__":
+    main()
