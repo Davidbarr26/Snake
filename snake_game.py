@@ -136,33 +136,46 @@ class App:
     def square(self, pos, color):
         x, y = pos[0] * CELL, pos[1] * CELL
         self.canvas.create_rectangle(x + 1, y + 1, x + CELL - 1, y + CELL - 1, fill=color, width=0)
- 
+
+    def message(self):
+        if self.game.over:
+            lines = ["You win!" if self.game.food is None else "Game over"]
+            if self.used_auto:
+                lines.append("Autopilot games are not ranked")
+            elif self.rank:
+                lines.append(f"New high score: number {self.rank}")
+            lines.append("")
+            lines += [f"{i}.  {e['score']}   {e['date']}" for i, e in enumerate(self.table, 1)]
+            lines += ["", "Press R to play again"]
+            return "\n".join(lines)
+        if self.paused:
+            return "Paused. Press P to start"
+        return None
+    
     def draw(self):
         g = self.game
-        self.label.config(text=f"Score: {g.score}  Best: {self.best}")
+        best = self.table[0]["score"] if self.table else 0
+        mode = "Autopilot" if self.auto else "Manual"
+        self.label.config(text=f"Score: {g.score}    Best: {best}    {mode}")
         self.canvas.delete("all")
         if g.food:
-            self.square(g.food, "red")
+            self.square(g.food, "#ff5252")
         for i, part in enumerate(g.snake):
-            self.square(part, "green" if i == 0 else "darkgreen")
-        message = None
-        if g.over:
-            message = "You win!" if g.food is None else "Game over"
-            message += "\nPress R to play again"
-        elif self.paused:
-            message = "Paused"
+            self.square(part, "#a5f06b" if i == 0 else "#4caf50")
+        message = self.message()
         if message:
-            self.canvas.create_text(COLS * CELL / 2, ROWS * CELL / 2, text=message, fill="white", font=("Arial", 24, "bold"), justify="center")
-
-    def main():
-        parser = argparse.ArgumentParser(description="Snake with autopilot")
-        parser.add_argument("--seed", type=int, help="repeat the same food positions")
-        args = parser.parse_args()
-        root = tk.Tk()
-        root.title("Snake")
-        root.resizable(False, False)
-        App(root, args.seed)
-        root.mainloop()
+            y = ROWS * CELL / 2 if g.over else CELL * 2
+            self.canvas.create_text(COLS * CELL / 2, y, text=message, fill="white", font=("Arial", 18, "bold"), justify="center")
+ 
+def main():
+    parser = argparse.ArgumentParser(description="Snake with autopilot")
+    parser.add_argument("--seed", type=int, help="repeat the same food positions")
+    args = parser.parse_args()
+    root = tk.Tk()
+    root.title("Snake")
+    root.resizable(False, False)
+    App(root, args.seed)
+    root.mainloop()
 
 if __name__ == "__main__":
     main()
